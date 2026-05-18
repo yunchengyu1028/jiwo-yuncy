@@ -6,6 +6,18 @@ import ChatList from "@/components/ChatList";
 import RecordDetailSheet from "@/components/RecordDetailSheet";
 import RecordFullDetailScreen from "@/components/RecordFullDetailScreen";
 import Records from "@/pages/Records";
+import Arrangements from "@/pages/Arrangements";
+import ArrangementToast, { type ArrangementToastData } from "@/components/ArrangementToast";
+import { detectArrangementIntent } from "@/lib/arrangementIntent";
+import {
+  loadArrangements,
+  persistArrangements,
+  createArrangement,
+  updateArrangementStatus,
+  confirmArrangement,
+  deleteArrangement as deleteArrangementItem,
+  findArrangementByTitle,
+} from "@/data/arrangements";
 import { aiConversationLogEntries } from "@/data/aiConversationLog";
 import { useCandidateProfile } from "@/data/candidateProfile";
 import {
@@ -57,7 +69,7 @@ type TabItem = {
 
 const tabs: TabItem[] = [
   { key: "records" },
-  { key: "insight" },
+  { key: "arrangement" },
   { key: "mine" },
 ];
 
@@ -363,6 +375,86 @@ export default function Home({ currentPage, onNavigate }: HomeProps) {
     React.useState<TestReadState>(getInitialTestReadState);
   const initializedBrowserNotificationMessagesRef = React.useRef(false);
   const browserNotifiedMessageIdsRef = React.useRef<Set<string>>(new Set());
+  const [arrangementToasts, setArrangementToasts] = React.useState<ArrangementToastData[]>([]);
+  const arrangementItemsRef = React.useRef(loadArrangements());
+
+  const updateArrangementItems = React.useCallback((items: typeof arrangementItemsRef.current) => {
+    arrangementItemsRef.current = items;
+    persistArrangements(items);
+  }, []);
+
+  const handleArrangementToastConfirm = React.useCallback((id: string, uid: string) => {
+    const items = confirmArrangement(arrangementItemsRef.current, uid);
+    updateArrangementItems(items);
+    setArrangementToasts((prev) => prev.filter((t) => t.id !== id));
+  }, [updateArrangementItems]);
+
+  const handleArrangementToastIgnore = React.useCallback((id: string, uid: string) => {
+    const items = deleteArrangementItem(arrangementItemsRef.current, uid);
+    updateArrangementItems(items);
+    setArrangementToasts((prev) => prev.filter((t) => t.id !== id));
+  }, [updateArrangementItems]);
+
+  const handleArrangementToastUndo = React.useCallback((id: string, uid: string) => {
+    const items = updateArrangementStatus(arrangementItemsRef.current, uid, "pending");
+    updateArrangementItems(items);
+    setArrangementToasts((prev) => prev.filter((t) => t.id !== id));
+  }, [updateArrangementItems]);
+
+  const handleArrangementToastDismiss = React.useCallback((id: string) => {
+    setArrangementToasts((prev) => prev.filter((t) => t.id !== id));
+  }, []);
+
+  const processArrangementIntent = React.useCallback(
+    (text: string, source: "self" | "private" | "group", conversationId: string | null) => {
+      const intent = detectArrangementIntent(text);
+      if (!intent) return;
+
+      const currentItems = arrangementItemsRef.current;
+
+      if (intent.type === "create") {
+        const newItem = createArrangement(intent.title, {
+          source,
+          sourceConversationId: conversationId,
+          sourceMessageText: text,
+          confirmed: false,
+        });
+        const nextItems = [newItem, ...currentItems];
+        updateArrangementItems(nextItems);
+
+        const toastId = `toast-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+        setArrangementToasts((prev) => [
+          ...prev,
+          { id: toastId, intentType: "create", title: intent.title, arrangementUid: newItem.uid },
+        ]);
+      } else if (intent.type === "complete") {
+        const matched = findArrangementByTitle(currentItems, intent.title);
+        if (matched) {
+          const nextItems = updateArrangementStatus(currentItems, matched.uid, "completed");
+          updateArrangementItems(nextItems);
+
+          const toastId = `toast-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+          setArrangementToasts((prev) => [
+            ...prev,
+            { id: toastId, intentType: "complete", title: matched.title, arrangementUid: matched.uid },
+          ]);
+        }
+      } else if (intent.type === "later") {
+        const matched = findArrangementByTitle(currentItems, intent.title);
+        if (matched) {
+          const nextItems = updateArrangementStatus(currentItems, matched.uid, "later");
+          updateArrangementItems(nextItems);
+
+          const toastId = `toast-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+          setArrangementToasts((prev) => [
+            ...prev,
+            { id: toastId, intentType: "later", title: matched.title, arrangementUid: matched.uid },
+          ]);
+        }
+      }
+    },
+    [updateArrangementItems]
+  );
 
   const unreadAiConversationCount = Math.max(
     0,
@@ -773,7 +865,8 @@ export default function Home({ currentPage, onNavigate }: HomeProps) {
       persistCreatedSelfRecords(nextRecords);
       return nextRecords;
     });
-  }, []);
+    processArrangementIntent(content, "self", "self");
+  }, [processArrangementIntent]);
 
   const createRecordExtension = React.useCallback((parentRecord: RecordItem, content: string) => {
     const timestamp = Date.now();
@@ -1036,7 +1129,12 @@ export default function Home({ currentPage, onNavigate }: HomeProps) {
     });
     markTestConversationAsRead(summary.conversationId);
     setTestConversationTargetUid(`test-${reply.id}`);
-  }, [markTestConversationAsRead]);
+    processArrangementIntent(
+      content,
+      summary.conversationType === "group" ? "group" : "private",
+      summary.conversationId
+    );
+  }, [markTestConversationAsRead, processArrangementIntent]);
 
   const openSourceConversation = React.useCallback(
     (source: RecordSourceConversation) => {
@@ -1170,8 +1268,8 @@ export default function Home({ currentPage, onNavigate }: HomeProps) {
       );
     }
 
-    if (currentPage === "insight") {
-      return <InsightPreview />;
+    if (currentPage === "arrangement") {
+      return <Arrangements />;
     }
 
     return (
@@ -1208,6 +1306,20 @@ export default function Home({ currentPage, onNavigate }: HomeProps) {
       mainPane={
         <div className="relative flex min-h-0 flex-1 flex-col">
           <main className="min-h-0 flex-1 overflow-hidden">{renderMainContent()}</main>
+          {arrangementToasts.length > 0 && (
+            <div className="pointer-events-none absolute inset-x-0 bottom-0 z-50 flex flex-col-reverse">
+              {arrangementToasts.map((toast) => (
+                <ArrangementToast
+                  key={toast.id}
+                  toast={toast}
+                  onConfirm={handleArrangementToastConfirm}
+                  onIgnore={handleArrangementToastIgnore}
+                  onUndo={handleArrangementToastUndo}
+                  onDismiss={handleArrangementToastDismiss}
+                />
+              ))}
+            </div>
+          )}
           {!recordDetail && !showSearch && !showAnswerGuide && !showAiConversation && !showSendToSelf && !showTestConversation && !settingsView && (
             <MobileBottomNavigation currentPage={currentPage} onNavigate={onNavigate} />
           )}
@@ -2706,32 +2818,6 @@ function MobileBottomNavigation({
   );
 }
 
-function InsightPreview() {
-  const { t } = usePreferences();
-
-  return (
-    <div className="flex h-full flex-col bg-bg">
-      <header className="flex h-14 shrink-0 items-center bg-bg px-4">
-        <h1 className="text-lg font-semibold text-text">{t("insight.title")}</h1>
-      </header>
-      <div className="flex flex-1 items-center justify-center px-8 text-center">
-        <div>
-          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-surface text-text">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Z" />
-              <circle cx="12" cy="12" r="3" />
-            </svg>
-          </div>
-          <p className="mt-4 text-sm font-semibold text-text">
-            {t("insight.emptyTitle")}
-          </p>
-          <p className="mt-1 text-xs text-text-muted">{t("insight.emptyDesc")}</p>
-        </div>
-      </div>
-    </div>
-  );
-}
-
 function MinePreview({
   records,
   onOpenSettings,
@@ -3430,7 +3516,7 @@ function ThemePreview({ mode }: { mode: ResolvedTheme }) {
 
 function getTabLabel(page: PageType, t: ReturnType<typeof usePreferences>["t"]) {
   if (page === "records") return t("tabs.records");
-  if (page === "insight") return t("tabs.insight");
+  if (page === "arrangement") return t("tabs.arrangement");
   return t("tabs.mine");
 }
 
