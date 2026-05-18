@@ -4894,3 +4894,20 @@ github的readme中，这是一个用于候选人笔试的移动端前端 Demo。
 - pnpm lint 通过
 - pnpm build 通过
 - pnpm verify:codex-log 通过
+
+## 2026-05-18 20:30:00 CST (+0800)
+
+### 用户输入
+我觉得这个toast在向下方展示并不好，可能会影响输入，比如有的用户可能喜欢半句话半句话的发送，如果先发送了我得去医院，然后刚想发下一句，下面被这个toast遮住了就会打断思路。这个本身功能影响了另一个功能，是不好的，我觉得放在上方会比较好，淡入然后淡出的效果是不错的，还是保持当前的操作方式。
+
+### AI 最终输出
+将Toast从对话区域底部移到顶部，避免遮挡输入框打断用户连续发送消息的思路。动画从滑入滑出改为纯淡入淡出效果。操作方式不变。同时修复了ArrangementItem中button嵌套button的DOM警告。
+
+### 本轮改动文件
+- src/pages/Home.tsx（Toast容器从bottom-0改为top-0，flex-col-reverse改为flex-col）
+- src/components/ArrangementToast.tsx（动画从translate-y滑动改为纯opacity淡入淡出，mb-2改为mt-2）
+- src/components/ArrangementItem.tsx（修复button嵌套button的DOM警告，外层button改为div role="button"）
+
+### 验证结果
+- pnpm lint 通过
+- pnpm build 通过

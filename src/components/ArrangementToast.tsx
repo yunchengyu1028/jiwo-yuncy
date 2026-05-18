@@ -115,8 +115,8 @@ export default function ArrangementToast({
   return (
     <div
       className={cn(
-        "pointer-events-auto mx-3 mb-2 overflow-hidden rounded-[14px] bg-surface shadow-[0_2px_12px_rgba(0,0,0,0.1)] transition-all duration-300",
-        exiting ? "translate-y-4 opacity-0" : "translate-y-0 opacity-100"
+        "pointer-events-auto mx-3 mt-2 overflow-hidden rounded-[14px] bg-surface shadow-[0_2px_12px_rgba(0,0,0,0.1)] transition-opacity duration-300",
+        exiting ? "opacity-0" : "opacity-100"
       )}
     >
       <div className="flex items-start gap-2.5 px-3.5 py-3">

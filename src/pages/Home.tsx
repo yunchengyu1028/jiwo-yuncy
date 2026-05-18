@@ -1312,7 +1312,7 @@ export default function Home({ currentPage, onNavigate }: HomeProps) {
         <div className="relative flex min-h-0 flex-1 flex-col">
           <main className="min-h-0 flex-1 overflow-hidden">{renderMainContent()}</main>
           {arrangementToasts.length > 0 && (
-            <div className="pointer-events-none absolute inset-x-0 bottom-0 z-50 flex flex-col-reverse">
+            <div className="pointer-events-none absolute inset-x-0 top-0 z-50 flex flex-col">
               {arrangementToasts.map((toast) => (
                 <ArrangementToast
                   key={toast.id}
