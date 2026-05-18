@@ -4875,3 +4875,22 @@ github的readme中，这是一个用于候选人笔试的移动端前端 Demo。
 ### 验证结果
 - pnpm lint 通过
 - pnpm build 通过
+
+## 2026-05-18 20:00:00 CST (+0800)
+
+### 用户输入
+现在这个完成的体验稍微差一些，只有撤销按钮，如果我不点击就只能等待消失。另外一个就是截至时间问题。
+
+### AI 最终输出
+两项改进：1）完成/推迟Toast增加"好的"按钮——之前只有"撤销"按钮，5秒后自动消失，用户只能被动等待。现在改为"撤销"（左，次要）+"好的"（右，主要）双按钮布局，用户可主动确认关闭，5秒自动消失逻辑保留；2）截至时间自动提取——在意图识别模块中新增extractDueTimeFromContent函数，支持从消息文本中识别"今天/明天/后天/大后天"等相对日期和"上午9点/下午3点/晚上8点半/15:00"等时间点，自动设置安排的dueTime。提取的时间会从标题中移除避免重复显示。仅对创建意图提取时间，完成/推迟意图不提取。
+
+### 本轮改动文件
+- src/components/ArrangementToast.tsx（完成/推迟Toast增加"好的"按钮和onOk回调）
+- src/lib/arrangementIntent.ts（增加dueTime字段和extractDueTimeFromContent时间提取函数）
+- src/pages/Home.tsx（增加handleArrangementToastOk回调，创建意图时传递dueTime）
+- src/settings/preferences.ts（16种语言添加arrangement.ok文案）
+
+### 验证结果
+- pnpm lint 通过
+- pnpm build 通过
+- pnpm verify:codex-log 通过

@@ -405,6 +405,10 @@ export default function Home({ currentPage, onNavigate }: HomeProps) {
     setArrangementToasts((prev) => prev.filter((t) => t.id !== id));
   }, []);
 
+  const handleArrangementToastOk = React.useCallback((id: string) => {
+    setArrangementToasts((prev) => prev.filter((t) => t.id !== id));
+  }, []);
+
   const processArrangementIntent = React.useCallback(
     (text: string, source: "self" | "private" | "group", conversationId: string | null) => {
       const intent = detectArrangementIntent(text);
@@ -418,6 +422,7 @@ export default function Home({ currentPage, onNavigate }: HomeProps) {
           sourceConversationId: conversationId,
           sourceMessageText: text,
           confirmed: false,
+          dueTime: intent.dueTime ?? null,
         });
         const nextItems = [newItem, ...currentItems];
         updateArrangementItems(nextItems);
@@ -1315,6 +1320,7 @@ export default function Home({ currentPage, onNavigate }: HomeProps) {
                   onConfirm={handleArrangementToastConfirm}
                   onIgnore={handleArrangementToastIgnore}
                   onUndo={handleArrangementToastUndo}
+                  onOk={handleArrangementToastOk}
                   onDismiss={handleArrangementToastDismiss}
                 />
               ))}

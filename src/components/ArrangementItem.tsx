@@ -78,8 +78,9 @@ export default function ArrangementItemCard({
 
   return (
     <div className="relative">
-      <button
-        type="button"
+      <div
+        role="button"
+        tabIndex={0}
         className={cn(
           "flex w-full items-start gap-3 rounded-[12px] bg-surface px-3.5 py-3 text-left transition active:scale-[0.99]",
           isCompleted && "opacity-60",
@@ -87,6 +88,7 @@ export default function ArrangementItemCard({
           isUnconfirmed && "border border-dashed border-primary/30 bg-primary-soft/30"
         )}
         onClick={() => onEdit(item)}
+        onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") onEdit(item); }}
         onContextMenu={(e) => {
           e.preventDefault();
           setShowActions(!showActions);
@@ -179,7 +181,7 @@ export default function ArrangementItemCard({
             </svg>
           )}
         </button>
-      </button>
+      </div>
 
       {isUnconfirmed && onConfirm && onIgnore && (
         <div className="mt-1.5 flex gap-2">

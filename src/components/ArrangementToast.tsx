@@ -15,6 +15,7 @@ type ArrangementToastProps = {
   onConfirm?: (id: string, uid: string) => void;
   onIgnore?: (id: string, uid: string) => void;
   onUndo?: (id: string, uid: string) => void;
+  onOk?: (id: string) => void;
   onDismiss?: (id: string) => void;
 };
 
@@ -52,6 +53,7 @@ export default function ArrangementToast({
   onConfirm,
   onIgnore,
   onUndo,
+  onOk,
   onDismiss,
 }: ArrangementToastProps) {
   const { t } = usePreferences();
@@ -88,6 +90,13 @@ export default function ArrangementToast({
     setExiting(true);
     window.setTimeout(() => {
       onIgnore?.(toast.id, toast.arrangementUid);
+    }, 200);
+  };
+
+  const handleOk = () => {
+    setExiting(true);
+    window.setTimeout(() => {
+      onOk?.(toast.id);
     }, 200);
   };
 
@@ -141,13 +150,22 @@ export default function ArrangementToast({
             </button>
           </>
         ) : (
-          <button
-            type="button"
-            className="flex-1 py-2.5 text-center text-[13px] font-medium text-primary transition hover:bg-hover-overlay active:scale-[0.98]"
-            onClick={handleUndo}
-          >
-            {t("arrangement.undo")}
-          </button>
+          <>
+            <button
+              type="button"
+              className="flex-1 py-2.5 text-center text-[13px] font-medium text-text-tertiary transition hover:bg-hover-overlay active:scale-[0.98]"
+              onClick={handleUndo}
+            >
+              {t("arrangement.undo")}
+            </button>
+            <button
+              type="button"
+              className="flex-1 border-l border-border-light py-2.5 text-center text-[13px] font-medium text-primary transition hover:bg-hover-overlay active:scale-[0.98]"
+              onClick={handleOk}
+            >
+              {t("arrangement.ok")}
+            </button>
+          </>
         )}
       </div>
     </div>
