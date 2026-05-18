@@ -10,6 +10,7 @@ type IntentRule = {
   type: ArrangementIntentType;
   prefixes: string[];
   requiresContent: boolean;
+  minContentLength?: number;
 };
 
 const rules: IntentRule[] = [
@@ -24,8 +25,10 @@ const rules: IntentRule[] = [
       "我做完了",
       "我搞定了",
       "我把",
+      "我已",
     ],
     requiresContent: true,
+    minContentLength: 2,
   },
   {
     type: "complete",
@@ -47,8 +50,10 @@ const rules: IntentRule[] = [
       "先不去了",
       "先不管了",
       "先不弄了",
+      "先不",
     ],
     requiresContent: true,
+    minContentLength: 2,
   },
   {
     type: "later",
@@ -66,33 +71,31 @@ const rules: IntentRule[] = [
       "我还没买",
       "我还没弄",
       "我还没带",
-    ],
-    requiresContent: true,
-  },
-  {
-    type: "create",
-    prefixes: [
       "我需要做",
       "我需要去",
       "我需要买",
       "我需要带",
       "我需要弄",
+      "我需要",
       "我得做",
       "我得去",
       "我得买",
       "我得带",
       "我得弄",
+      "我得",
       "我要做",
       "我要去",
       "我要买",
       "我要带",
       "我要弄",
+      "我要",
       "别忘了",
       "记得去",
       "记得做",
       "记得买",
       "记得带",
       "记得弄",
+      "记得",
       "得去做",
       "得去弄",
       "得去买",
@@ -101,6 +104,7 @@ const rules: IntentRule[] = [
       "该去买",
     ],
     requiresContent: true,
+    minContentLength: 2,
   },
 ];
 
@@ -120,6 +124,9 @@ export function detectArrangementIntent(text: string): ArrangementIntent | null 
         const content = trimmed.slice(prefix.length).trim();
 
         if (rule.requiresContent && !content) continue;
+
+        const minLen = rule.minContentLength ?? 1;
+        if (content.length < minLen) continue;
 
         const cleanedContent = content
           .replace(/了$/, "")
